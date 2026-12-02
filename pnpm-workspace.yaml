@@ -16,6 +16,12 @@ confirmModulesPurge: false
 minimumReleaseAgeExclude:
   - miniflare@5.20261019.1-beta
   - wrangler@4.151.3
+  - '@emdash-cms/admin@1.7.0'
+  - '@emdash-cms/auth@1.7.0'
+  - '@emdash-cms/blocks@1.7.0'
+  - '@emdash-cms/gutenberg-to-portable-text@1.7.0'
+  - '@emdash-cms/plugin-cli@0.13.8'
+  - emdash@1.7.0
 
 onlyBuiltDependencies:
   - "esbuild"

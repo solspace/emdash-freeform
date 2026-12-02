@@ -45,13 +45,13 @@
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
-    "@cloudflare/kumo": "2.15.0",
-    "@emdash-cms/admin": "1.5.0",
-    "@emdash-cms/plugin-cli": "0.13.6",
+    "@cloudflare/kumo": "2.19.0",
+    "@emdash-cms/admin": "1.7.0",
+    "@emdash-cms/plugin-cli": "0.13.8",
     "@phosphor-icons/react": "^2.1.10",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
-    "emdash": "1.5.0",
+    "emdash": "1.7.0",
     "react": "19.2.4",
     "react-dom": "19.2.4",
     "tsdown": "^0.12.0",
