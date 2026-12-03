@@ -1775,6 +1775,11 @@ html[data-mode="dark"] .ff-btn-ai {
   background: var(--ff-surface);
 }
 
+.ff-field.is-invalid {
+  border-color: var(--ff-danger);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--ff-danger) 20%, transparent);
+}
+
 .ff-field.is-dragging {
   opacity: 0.35;
 }

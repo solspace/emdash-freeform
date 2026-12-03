@@ -1,5 +1,8 @@
 import type { FieldType, FormField, FormRow } from "../types";
+import { toHandle, uniqueFieldHandle } from "../lib/handles";
 import { defaultFieldLabel, defaultOptions } from "./field-types";
+
+export { toHandle, uniqueFieldHandle };
 
 export function clientUid(): string {
   if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
@@ -8,28 +11,13 @@ export function clientUid(): string {
   return Math.random().toString(36).slice(2, 9) + Date.now().toString(36);
 }
 
-export function toHandle(label: string): string {
-  return (
-    label.toLowerCase().replace(/\s+/g, "_").replace(/[^a-z0-9_]/g, "") || "field"
-  );
-}
-
-function uniqueHandle(rows: FormRow[], base: string): string {
-  const taken = new Set(rows.flatMap((r) => r.fields.map((f) => f.handle)));
-  const stem = toHandle(base) || "field";
-  if (!taken.has(stem)) return stem;
-  let n = 2;
-  while (taken.has(`${stem}_${n}`)) n += 1;
-  return `${stem}_${n}`;
-}
-
 export function createField(type: FieldType, rows: FormRow[]): FormField {
   if (type === "consent") {
     return {
       id: clientUid(),
       type: "consent",
       label: "I agree to the privacy policy",
-      handle: uniqueHandle(rows, "consent"),
+      handle: uniqueFieldHandle(rows, "consent"),
       required: true,
     };
   }
@@ -38,7 +26,7 @@ export function createField(type: FieldType, rows: FormRow[]): FormField {
     id: clientUid(),
     type,
     label,
-    handle: uniqueHandle(rows, label),
+    handle: uniqueFieldHandle(rows, label),
     required: false,
     ...(defaultOptions(type) ? { options: defaultOptions(type) } : {}),
   };
@@ -81,10 +69,11 @@ export function removeRow(rows: FormRow[], rowId: string): FormRow[] {
 export function duplicateField(rows: FormRow[], fieldId: string): FormRow[] {
   const loc = findField(rows, fieldId);
   if (!loc) return rows;
+  const base = loc.field.handle.trim() || loc.field.label.trim() || "field";
   const copy: FormField = {
     ...structuredClone(loc.field),
     id: clientUid(),
-    handle: uniqueHandle(rows, `${loc.field.handle}_copy`),
+    handle: uniqueFieldHandle(rows, `${base}_copy`),
     label: `${loc.field.label} (copy)`,
   };
   return rows.map((r, i) => {

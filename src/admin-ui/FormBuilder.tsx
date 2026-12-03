@@ -44,6 +44,11 @@ import { getForm, saveForm } from "./ff-api";
 import { EditorBarListLabel, GhostSquareBackButton } from "./ff-back";
 import { PALETTE_GROUPS, defaultFieldLabel, needsOptions } from "./field-types";
 import {
+  normalizeRowHandles,
+  uniqueFieldHandle,
+  validateFieldHandles,
+} from "../lib/handles";
+import {
   appendFieldAsRow,
   duplicateField,
   insertFieldAsNewRow,
@@ -100,6 +105,7 @@ const FIELD_SETTLE_MS = 420;
 function SortableField({
   field,
   selected,
+  hasError,
   justDropped,
   onSelect,
   onDuplicate,
@@ -107,6 +113,7 @@ function SortableField({
 }: {
   field: FormField;
   selected: boolean;
+  hasError?: boolean;
   justDropped?: boolean;
   onSelect: () => void;
   onDuplicate: () => void;
@@ -130,7 +137,7 @@ function SortableField({
     <div
       ref={setNodeRef}
       style={style}
-      className={`ff-field${selected ? " is-selected" : ""}${isDragging ? " is-dragging" : ""}${justDropped ? " is-just-dropped" : ""}`}
+      className={`ff-field${selected ? " is-selected" : ""}${hasError ? " is-invalid" : ""}${isDragging ? " is-dragging" : ""}${justDropped ? " is-just-dropped" : ""}`}
       onClick={onSelect}
       {...attributes}
       {...listeners}
@@ -180,6 +187,7 @@ function RowDropZone({
   row,
   rowIndex,
   selectedFieldId,
+  invalidFieldIds,
   justDroppedFieldId,
   onSelectField,
   onDuplicateField,
@@ -188,6 +196,7 @@ function RowDropZone({
   row: FormRow;
   rowIndex: number;
   selectedFieldId: string | null;
+  invalidFieldIds: Set<string>;
   justDroppedFieldId: string | null;
   onSelectField: (id: string) => void;
   onDuplicateField: (id: string) => void;
@@ -244,6 +253,7 @@ function RowDropZone({
               <SortableField
                 field={field}
                 selected={selectedFieldId === field.id}
+                hasError={invalidFieldIds.has(field.id)}
                 justDropped={justDroppedFieldId === field.id}
                 onSelect={() => onSelectField(field.id)}
                 onDuplicate={() => onDuplicateField(field.id)}
@@ -332,21 +342,32 @@ function PropField({
   label,
   htmlFor,
   description,
+  error,
+  required,
   children,
 }: {
   label: string;
   htmlFor: string;
   description?: string;
+  error?: string;
+  required?: boolean;
   children: ReactNode;
 }) {
   return (
     <div className="space-y-2">
       <label htmlFor={htmlFor} className="m-0 block text-base font-medium text-kumo-default">
         {label}
+        {required ? (
+          <span className="ms-1 text-kumo-danger" aria-hidden="true">*</span>
+        ) : null}
       </label>
       {children}
-      {description ? (
-        <p className="text-xs leading-4 text-kumo-subtle">{description}</p>
+      {error ? (
+        <p id={`${htmlFor}-error`} role="alert" className="text-xs leading-4 text-kumo-danger">
+          {error}
+        </p>
+      ) : description ? (
+        <p id={`${htmlFor}-help`} className="text-xs leading-4 text-kumo-subtle">{description}</p>
       ) : null}
     </div>
   );
@@ -354,12 +375,14 @@ function PropField({
 
 function PropertyEditor({
   field,
+  handleError,
   onChange,
   onDuplicate,
   onRemove,
   onClose,
 }: {
   field: FormField | null;
+  handleError?: string;
   onChange: (patch: Partial<FormField>) => void;
   onDuplicate: () => void;
   onRemove: () => void;
@@ -459,14 +482,22 @@ function PropertyEditor({
           <PropField
             label="Handle"
             htmlFor="ff-handle"
+            required
+            error={handleError}
             description="Used in submissions, notifications, and embeds."
           >
             <input
               id="ff-handle"
-              className={`${PROP_INPUT} font-mono text-sm`}
+              className={`${PROP_INPUT} font-mono text-sm${handleError ? " ring-kumo-danger focus:ring-kumo-danger" : ""}`}
               value={field.handle}
               spellCheck={false}
+              aria-invalid={Boolean(handleError)}
+              aria-describedby={handleError ? "ff-handle-error" : "ff-handle-help"}
               onChange={(e) => onChange({ handle: e.target.value })}
+              onBlur={(e) => {
+                const trimmed = e.target.value.trim();
+                if (trimmed !== field.handle) onChange({ handle: trimmed });
+              }}
             />
           </PropField>
 
@@ -811,11 +842,14 @@ export function FormBuilder({ formId, onBack }: Props) {
   const [activeDrag, setActiveDrag] = useState<DragData | null>(null);
   const [justDroppedFieldId, setJustDroppedFieldId] = useState<string | null>(null);
   const [dirty, setDirty] = useState(false);
+  const [validationErrorActive, setValidationErrorActive] = useState(false);
   const [tab, setTab] = useState<BuilderTab>("layout");
   const [paletteSearch, setPaletteSearch] = useState("");
   /** Read by DragOverlay on the drag-end render; set synchronously in onDragEnd. */
   const dropAnimationRef = useRef<DropAnimation | null | undefined>(undefined);
   const settleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** Newly added fields whose handle still auto-syncs from label edits until manually changed or saved. */
+  const autoHandleIdsRef = useRef<Set<string>>(new Set());
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -823,6 +857,8 @@ export function FormBuilder({ formId, onBack }: Props) {
 
   const load = useCallback(async () => {
     setError(null);
+    setValidationErrorActive(false);
+    autoHandleIdsRef.current.clear();
     try {
       const doc = await getForm(formId);
       setForm(doc);
@@ -862,6 +898,22 @@ export function FormBuilder({ formId, onBack }: Props) {
     });
   }, [form]);
 
+  const handleValidation = useMemo(
+    () => (form ? validateFieldHandles(form.rows) : null),
+    [form?.rows],
+  );
+  const invalidFieldIds = useMemo(
+    () => new Set(handleValidation?.byFieldId.keys() ?? []),
+    [handleValidation],
+  );
+
+  useEffect(() => {
+    if (validationErrorActive && handleValidation && !handleValidation.firstError) {
+      setError(null);
+      setValidationErrorActive(false);
+    }
+  }, [validationErrorActive, handleValidation]);
+
   const setRows = (rows: FormRow[], selectId?: string | null) => {
     setForm((prev) => (prev ? { ...prev, rows } : prev));
     setDirty(true);
@@ -871,6 +923,7 @@ export function FormBuilder({ formId, onBack }: Props) {
   /** Mark a newly accepted palette field so it can settle into the dropzone. */
   const acceptPaletteField = useCallback((rows: FormRow[], fieldId: string) => {
     if (settleTimerRef.current) clearTimeout(settleTimerRef.current);
+    autoHandleIdsRef.current.add(fieldId);
     setJustDroppedFieldId(fieldId);
     setRows(rows, fieldId);
     settleTimerRef.current = setTimeout(() => {
@@ -887,14 +940,28 @@ export function FormBuilder({ formId, onBack }: Props) {
 
   const persist = async () => {
     if (!form) return;
+    const { firstError } = validateFieldHandles(form.rows);
+    if (firstError) {
+      setTab("layout");
+      setSelectedFieldId(firstError.fieldId);
+      setValidationErrorActive(true);
+      setError(firstError.message);
+      requestAnimationFrame(() => {
+        document.getElementById("ff-handle")?.focus();
+      });
+      return;
+    }
+
+    const normalizedRows = normalizeRowHandles(form.rows);
     setSaving(true);
     setError(null);
+    setValidationErrorActive(false);
     try {
       const saved = await saveForm({
         id: form.id,
         name: form.name,
         handle: form.handle,
-        rows: form.rows,
+        rows: normalizedRows,
         successMessage: form.successMessage,
         cardColor: form.cardColor,
         accentColor: form.accentColor,
@@ -903,6 +970,7 @@ export function FormBuilder({ formId, onBack }: Props) {
         privacy: form.privacy,
         access: form.access,
       });
+      autoHandleIdsRef.current.clear();
       setForm((prev) => (prev ? { ...prev, ...saved } : prev));
       setDirty(false);
       setToast("Form saved");
@@ -1072,6 +1140,7 @@ export function FormBuilder({ formId, onBack }: Props) {
 
   const handleRemoveField = (fieldId: string) => {
     if (!form) return;
+    autoHandleIdsRef.current.delete(fieldId);
     setRows(removeField(form.rows, fieldId), null);
   };
 
@@ -1260,6 +1329,7 @@ export function FormBuilder({ formId, onBack }: Props) {
                         row={row}
                         rowIndex={rowIndex}
                         selectedFieldId={selectedFieldId}
+                        invalidFieldIds={invalidFieldIds}
                         justDroppedFieldId={justDroppedFieldId}
                         onSelectField={setSelectedFieldId}
                         onDuplicateField={handleDuplicateField}
@@ -1275,9 +1345,27 @@ export function FormBuilder({ formId, onBack }: Props) {
 
             <PropertyEditor
               field={selectedField}
+              handleError={
+                selectedField
+                  ? handleValidation?.byFieldId.get(selectedField.id)?.fieldMessage
+                  : undefined
+              }
               onChange={(patch) => {
                 if (!selectedFieldId) return;
-                setRows(updateField(form.rows, selectedFieldId, patch), selectedFieldId);
+                let nextPatch = patch;
+                if (patch.handle !== undefined) {
+                  autoHandleIdsRef.current.delete(selectedFieldId);
+                } else if (
+                  patch.label !== undefined &&
+                  autoHandleIdsRef.current.has(selectedFieldId) &&
+                  patch.label.trim() !== ""
+                ) {
+                  nextPatch = {
+                    ...patch,
+                    handle: uniqueFieldHandle(form.rows, patch.label, selectedFieldId),
+                  };
+                }
+                setRows(updateField(form.rows, selectedFieldId, nextPatch), selectedFieldId);
               }}
               onDuplicate={() => {
                 if (!selectedFieldId) return;
@@ -1285,7 +1373,7 @@ export function FormBuilder({ formId, onBack }: Props) {
               }}
               onRemove={() => {
                 if (!selectedFieldId) return;
-                setRows(removeField(form.rows, selectedFieldId), null);
+                handleRemoveField(selectedFieldId);
               }}
               onClose={() => setSelectedFieldId(null)}
             />

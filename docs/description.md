@@ -2,6 +2,8 @@
 
 Build forms, collect submissions, and act on them — without leaving EmDash.
 
+**Try it live (no login):** Open the [Freeform Playground](https://test.emdash.solspace.net/playground) to build forms in your own session. Forms you create appear on [test.emdash.solspace.net](https://test.emdash.solspace.net/) and render at `/forms/<handle>` (e.g. `/forms/contact`).
+
 ![Freeform Forms Dashboard](https://raw.githubusercontent.com/solspace/emdash-freeform/main/screenshots/forms-dashboard.jpg)
 
 ### Form builder

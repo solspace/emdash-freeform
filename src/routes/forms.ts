@@ -7,7 +7,13 @@ import {
   isHandleTaken,
   isValidFormHandle,
 } from "../lib/form-handles";
-import { toHandle, uid } from "../lib/handles";
+import {
+  isValidFieldHandle,
+  normalizeRowHandles,
+  toHandle,
+  uid,
+  validateFieldHandles,
+} from "../lib/handles";
 import { isMultiType, isOptionType } from "../lib/options";
 import { ensureRetentionCronScheduled } from "../lib/retention";
 import type {
@@ -155,10 +161,19 @@ export const formsRoutes = {
         resolvedHandle = await deriveUniqueFormHandle(ctx, resolvedName);
       }
 
+      let resolvedRows = existing?.rows ?? [];
+      if (rows !== undefined) {
+        const { firstError } = validateFieldHandles(rows);
+        if (firstError) {
+          throw PluginRouteError.badRequest(firstError.message);
+        }
+        resolvedRows = normalizeRowHandles(rows);
+      }
+
       const form: StoredForm = {
         name: resolvedName,
         handle: resolvedHandle,
-        rows: rows ?? existing?.rows ?? [],
+        rows: resolvedRows,
         successMessage:
           successMessage ?? existing?.successMessage ?? "Thank you for your submission!",
         createdAt: existing?.createdAt ?? new Date().toISOString(),
@@ -372,6 +387,11 @@ export const formsRoutes = {
       );
       const callerSupplied = !!field.handle?.trim();
       let handle = callerSupplied ? field.handle!.trim() : toHandle(field.label);
+      if (callerSupplied && !isValidFieldHandle(handle)) {
+        throw PluginRouteError.badRequest(
+          `Field handle "${handle}" must start with a letter and use only letters, numbers, and underscores.`,
+        );
+      }
       if (existingHandles.has(handle)) {
         if (callerSupplied) {
           throw PluginRouteError.badRequest(

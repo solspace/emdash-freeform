@@ -1,6 +1,8 @@
 import type { PluginContext } from "emdash";
 import type { FormField, FormRow } from "../types";
-import { toHandle, uid } from "./handles";
+import { toHandle, uid, uniqueFieldHandle } from "./handles";
+
+export { uniqueFieldHandle };
 
 export function removeField(rows: FormRow[], fieldId: string): FormRow[] {
   return rows
@@ -24,16 +26,6 @@ export async function deleteFormAndSubmissions(
 
 function allHandles(rows: FormRow[]): Set<string> {
   return new Set(rows.flatMap((r) => r.fields.map((f) => f.handle)));
-}
-
-/** Unique handle among existing fields, preferring `base` then `base_2`, … */
-export function uniqueFieldHandle(rows: FormRow[], base: string): string {
-  const taken = allHandles(rows);
-  const stem = toHandle(base) || "field";
-  if (!taken.has(stem)) return stem;
-  let n = 2;
-  while (taken.has(`${stem}_${n}`)) n += 1;
-  return `${stem}_${n}`;
 }
 
 function findFieldLocation(
