@@ -1,5 +1,5 @@
 import type { APIRoute } from "astro";
-import { getFetcher } from "../lib/client";
+import { getFetcher, sessionFetchHeaders } from "../lib/client";
 
 export const prerender = false;
 
@@ -17,7 +17,10 @@ export const GET: APIRoute = async ({ params, request }) => {
   const url = new URL(`${PLUGIN_BASE}/export-csv`, new URL(request.url).origin);
   url.searchParams.set("token", token);
 
-  const upstream = await fetcher.fetch(url.toString(), { method: "GET" });
+  const upstream = await fetcher.fetch(url.toString(), {
+    method: "GET",
+    headers: sessionFetchHeaders(request),
+  });
 
   if (upstream.status === 401) {
     return new Response("Link expired or invalid.", { status: 401 });

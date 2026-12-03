@@ -21,7 +21,7 @@
  *   [data-freeform-prefill]       — prefill notice (shown when URL params matched)
  *   [data-freeform-ai-cue]        — aside with AI submission instructions
  */
-import { getFetcher } from "../lib/client";
+import { getFetcher, sessionFetchHeaders } from "../lib/client";
 
 interface FieldOption {
   value: string;
@@ -173,9 +173,18 @@ let formData: FormData | null = null;
 let fetchError: string | null = null;
 
 try {
-  const res = await fetcher.fetch(apiUrl);
+  // Forward the visitor cookie so EmDash playground SELF fetches hit the
+  // same per-session Durable Object as the page render.
+  const res = await fetcher.fetch(apiUrl, {
+    headers: sessionFetchHeaders(Astro.request),
+  });
   if (res.ok) {
-    formData = (await res.json()).data;
+    const contentType = res.headers.get("content-type") ?? "";
+    if (!contentType.includes("application/json")) {
+      fetchError = "Could not connect to Freeform service.";
+    } else {
+      formData = (await res.json()).data;
+    }
   } else if (res.status === 404) {
     fetchError = `Form "${formId}" not found. Create it in the Freeform admin.`;
   } else {

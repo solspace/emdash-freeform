@@ -1,5 +1,5 @@
 import type { APIRoute } from "astro";
-import { getFetcher, publicOrigin } from "../lib/client";
+import { getFetcher, publicOrigin, sessionFetchHeaders } from "../lib/client";
 
 export const prerender = false;
 
@@ -28,7 +28,9 @@ export const GET: APIRoute = async ({ params, request }) => {
   );
 
   try {
-    const res = await fetcher.fetch(apiUrl.toString());
+    const res = await fetcher.fetch(apiUrl.toString(), {
+      headers: sessionFetchHeaders(request),
+    });
     if (res.status === 404) {
       return new Response(
         JSON.stringify({ error: `Form "${cleanHandle}" not found` }),

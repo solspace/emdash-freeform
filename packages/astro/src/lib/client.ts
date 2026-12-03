@@ -20,6 +20,23 @@ export function getFetcher(): Fetcher {
 }
 
 /**
+ * Headers for Worker SELF / same-origin loopback fetches.
+ *
+ * EmDash playground databases are Durable Objects keyed by the
+ * `emdash_playground` cookie. Loopback fetches without that cookie land in an
+ * empty session and look like "form not found" / connect failures.
+ */
+export function sessionFetchHeaders(
+  request?: Request,
+  extra?: HeadersInit,
+): Headers {
+  const headers = new Headers(extra);
+  const cookie = request?.headers.get("cookie");
+  if (cookie) headers.set("cookie", cookie);
+  return headers;
+}
+
+/**
  * Resolves the public-facing origin of a request, honoring
  * X-Forwarded-Proto / X-Forwarded-Host headers set by reverse proxies
  * and Cloudflare tunnels (cloudflared, ngrok).
@@ -68,10 +85,13 @@ export async function fetchForm(
   formId: string,
   siteOrigin: string,
   fetcher: Fetcher,
+  request?: Request,
 ): Promise<FreeformFormData | null> {
   try {
     const url = `${siteOrigin}/_emdash/api/plugins/freeform/get-form?id=${encodeURIComponent(formId)}`;
-    const res = await fetcher.fetch(url);
+    const res = await fetcher.fetch(url, {
+      headers: sessionFetchHeaders(request),
+    });
     if (!res.ok) return null;
     const json = (await res.json()) as { data?: FreeformFormData };
     return json.data ?? null;

@@ -1,5 +1,5 @@
 import type { APIRoute } from "astro";
-import { getFetcher, publicOrigin } from "../lib/client";
+import { getFetcher, publicOrigin, sessionFetchHeaders } from "../lib/client";
 
 export const prerender = false;
 
@@ -21,6 +21,7 @@ export const GET: APIRoute = async ({ request }) => {
   try {
     const res = await fetcher.fetch(
       `${origin}/_emdash/api/plugins/freeform/list-public-forms`,
+      { headers: sessionFetchHeaders(request) },
     );
     if (res.ok) {
       const json = (await res.json()) as { data?: { forms?: PublicForm[] } };
