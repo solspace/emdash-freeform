@@ -6,13 +6,23 @@ import { fileURLToPath } from "node:url";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
 
+const CHILD_ENV = {
+  ...process.env,
+  pnpm_config_pm_on_fail: "ignore",
+};
+
 function run(cmd, opts = {}) {
   console.log(`\n\x1b[36m> ${cmd}\x1b[0m`);
-  return execSync(cmd, { cwd: ROOT, stdio: "inherit", ...opts });
+  return execSync(cmd, {
+    cwd: ROOT,
+    stdio: "inherit",
+    env: { ...CHILD_ENV, ...opts.env },
+    ...opts,
+  });
 }
 
 function runOutput(cmd) {
-  return execSync(cmd, { cwd: ROOT, encoding: "utf8" }).trim();
+  return execSync(cmd, { cwd: ROOT, encoding: "utf8", env: CHILD_ENV }).trim();
 }
 
 function bumpVersion(current, type = "patch") {
@@ -98,6 +108,19 @@ async function main() {
   console.log(`\nPushing commit and tag ${tagName} to GitHub...`);
   run("git push origin main");
   run(`git push origin ${tagName}`);
+
+  // Create GitHub Release locally via gh CLI (no GitHub Actions dependency)
+  const tarball = `dist/freeform-${nextVersion}.tar.gz`;
+  const assetArg = fs.existsSync(path.join(ROOT, tarball)) ? ` ${tarball}` : "";
+  try {
+    run(
+      `gh release create ${tagName}${assetArg} --title "Freeform v${nextVersion}" --generate-notes`,
+    );
+  } catch (err) {
+    console.warn(
+      `\x1b[33mWarning: could not create GitHub release automatically (${err instanceof Error ? err.message : String(err)}). Run 'gh release create ${tagName}${assetArg}' manually.\x1b[0m`,
+    );
+  }
 
   console.log(`\n\x1b[32m✔ Successfully published and pushed freeform v${nextVersion}!\x1b[0m`);
   console.log(`Listing: https://plugins.emdashcms.com/plugins/@solspace.com/freeform\n`);
