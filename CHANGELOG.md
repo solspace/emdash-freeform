@@ -7,6 +7,26 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
 
+## [1.4.8] — 2026-12-03
+
+### Changed
+
+- Registry listing description drops the ephemeral playground “try it live / no login” copy so listing moderation can auto-pass again.
+
+### Fixed
+
+- Same field-handle enforcement as 1.4.7 (empty / invalid / duplicate handles blocked in builder and `save-form`).
+
+## [1.4.7] — 2026-12-03
+
+### Fixed
+
+- **Field handles required** — builder and `save-form` reject empty, invalid, or duplicate field handles (cannot save a renamed field with a blank handle).
+
+### Changed
+
+- Documented Freeform playground URLs in the registry description (held in listing review).
+
 ## [1.4.6] — 2026-11-27
 
 ### Security

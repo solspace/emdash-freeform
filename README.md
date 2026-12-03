@@ -10,12 +10,10 @@ Freeform is published on the EmDash plugin registry as `@solspace.com/freeform` 
 | **[@solspace/freeform-astro](https://www.npmjs.com/package/@solspace/freeform-astro)** (`packages/astro`) | Astro integration — public form routes + `FreeformForm` / `FreeformChat` components |
 | **MCP server** (`packages/mcp`) | Optional Cloudflare Worker exposing Freeform to AI agents |
 
-## Try it live
+## Live demos
 
-- **Interactive Playground (no login):** [https://test.emdash.solspace.net/playground](https://test.emdash.solspace.net/playground) — opens an isolated EmDash admin session with Freeform preinstalled.
-- **All forms in your session:** [https://test.emdash.solspace.net/](https://test.emdash.solspace.net/) (and `/forms`) — every form you create in the playground appears here automatically.
-- **Individual live form:** `https://test.emdash.solspace.net/forms/<handle>` (for example, [`/forms/contact`](https://test.emdash.solspace.net/forms/contact)).
-- **Persistent Demo Showcase:** [https://emdash.solspace.net/](https://emdash.solspace.net/)
+- **Demo site:** [https://emdash.solspace.net/](https://emdash.solspace.net/)
+- **Ephemeral builder sandbox:** [https://test.emdash.solspace.net/playground](https://test.emdash.solspace.net/playground) — isolated EmDash session with Freeform preinstalled; forms render at `/forms/<handle>` on the same host.
 
 <p align="center">
   <img src="screenshots/forms-dashboard.jpg" alt="Freeform Forms Dashboard" width="100%">
