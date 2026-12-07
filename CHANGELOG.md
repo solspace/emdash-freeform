@@ -7,6 +7,17 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
 
+## [1.4.9] — 2026-12-07
+
+### Changed
+
+- Updated registry listing summary (`emdash-plugin.jsonc`) and Overview description (`docs/description.md`).
+- Removed the live demo / ephemeral playground links from `README.md` (bundled inside the release tarball) so automated release moderation can pass cleanly.
+
+### Fixed
+
+- Includes the `@solspace/freeform-astro` playground session cookie forwarding fix on `SELF` fetches and the field-handle validation from `1.4.7`/`1.4.8`.
+
 ## [1.4.8] — 2026-12-03
 
 ### Changed

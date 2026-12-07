@@ -2,6 +2,8 @@
 
 Build forms, collect submissions, and act on them — without leaving EmDash.
 
+AI-assisted form builder. Drag-and-drop. Extensive field types. Spam scoring. Email notifications, webhooks, and CSV exports. Supported by a team with 20 years of experience in form management software.
+
 ![Freeform Forms Dashboard](https://raw.githubusercontent.com/solspace/emdash-freeform/main/screenshots/forms-dashboard.jpg)
 
 ### Form builder

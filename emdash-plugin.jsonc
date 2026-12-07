@@ -5,7 +5,7 @@
 	"publisher": "did:plc:tsp7az5h6qsqjzqsgz37wonx",
 
 	"name": "Freeform",
-	"description": "Build forms in EmDash with an AI-assisted builder, opt-in AI chat/agents, spam scoring, email notifications, webhooks, and CSV exports.",
+	"description": "AI-assisted drag-and-drop form builder with spam scoring, email, webhooks & CSV exports. Backed by 20 years of form management software.",
 	"license": "MIT",
 	"repo": "https://github.com/solspace/emdash-freeform",
 	"keywords": ["forms", "form builder", "submissions", "spam protection", "webhooks"],
