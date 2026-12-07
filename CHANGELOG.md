@@ -7,6 +7,12 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
 
+## [1.4.10] — 2026-12-07
+
+### Changed
+
+- Re-release of `1.4.9` to trigger a fresh EmDash registry assessment after `1.4.9` hit a transient `required-coverage-unavailable` labeler timeout.
+
 ## [1.4.9] — 2026-12-07
 
 ### Changed
